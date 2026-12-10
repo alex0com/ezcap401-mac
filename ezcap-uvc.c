@@ -9,6 +9,8 @@
  *        --seconds N     how long to capture (default 5; 0 = until Ctrl-C)
  *        --dump PREFIX   save the first frames to PREFIX-NNNN-... files
  *        --dump-count N  how many frames to save (default 3)
+ *        --exact         ask for FPS even if the card doesn't list it (the
+ *                        probe line shows what the card agreed to)
  *   sudo ezcap-uvc serve [SOCKET] [--idle SECS] [--owner UID]
  *        frame server for an app; see serve() below
  *   ezcap-uvc serve --launchd
@@ -215,6 +217,9 @@ static uint64_t t_first, t_prev_eof;
 static double xfer_sum, xfer_max, gap_sum;
 static uint32_t xfer_n, rep_ok, rep_bad;
 static uint64_t rep_bytes;
+
+/* Ask for the requested frame rate even if the card doesn't list it (--exact). */
+static int exact_rate;
 
 /* The card's Realtek extension unit (vendor commands), found in the descriptors. */
 static int xu_unit = -1;
@@ -498,7 +503,7 @@ static int run_session(int fmt_idx, int frm_idx, double fps, double seconds, dou
     xu_unit = find_xu_unit(dev);
 
     uint32_t interval = (uint32_t)(1e7 / fps + 0.5);
-    if (FR->n) {    /* the card only accepts intervals from its own list */
+    if (FR->n && !exact_rate) {    /* the card only accepts intervals from its own list */
         uint32_t best = FR->iv[0];
         for (int i = 1; i < FR->n; i++)
             if (fabs((double)FR->iv[i] - interval) < fabs((double)best - interval)) best = FR->iv[i];
@@ -759,7 +764,7 @@ static void usage(const char *a) {
     fprintf(stderr,
             "usage:\n"
             "  %s list\n"
-            "  sudo %s capture FORMAT WxH FPS [--seconds N] [--dump PREFIX] [--dump-count N]\n"
+            "  sudo %s capture FORMAT WxH FPS [--seconds N] [--dump PREFIX] [--dump-count N] [--exact]\n"
             "  sudo %s serve [SOCKET] [--idle SECS] [--owner UID]\n"
             "  %s serve --launchd [--idle SECS]   (started by launchd)\n"
             "FORMAT: NV12, YUY2, MJPG, RGB24, P010 or a format index (see list).\n",
@@ -816,6 +821,7 @@ int main(int argc, char **argv) {
             if (!strcmp(argv[i], "--seconds") && i + 1 < argc) seconds = atof(argv[++i]);
             else if (!strcmp(argv[i], "--dump") && i + 1 < argc) dump_prefix = argv[++i];
             else if (!strcmp(argv[i], "--dump-count") && i + 1 < argc) dump_count = atoi(argv[++i]);
+            else if (!strcmp(argv[i], "--exact")) exact_rate = 1;
             else { fprintf(stderr, "unknown option %s\n", argv[i]); return 2; }
         }
         if (fps <= 0) { fprintf(stderr, "FPS should be a number such as 60 or 59.94\n"); return 2; }
