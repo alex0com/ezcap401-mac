@@ -290,7 +290,8 @@ struct GuideSection: Identifiable {
             title: "What 4:2:0 (NV12) loses", icon: "eye",
             intro: "NV12 keeps full brightness detail, so black and white text stays sharp. Only fine colour detail "
                 + "softens: coloured text, thin coloured lines, red underlines. On a typical desktop the difference "
-                + "is small; choose RGB24 when colour accuracy matters more than smooth motion."),
+                + "is small; choose RGB24 when colour accuracy matters more than smooth motion. MJPEG doesn't help: "
+                + "the card's MJPEG is also 4:2:0, and compressed."),
         GuideSection(
             title: "Setting up a Mac as the source", icon: "laptopcomputer",
             steps: [
