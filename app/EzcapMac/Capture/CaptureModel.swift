@@ -3,7 +3,7 @@ import EzcapKit
 import Foundation
 import Observation
 
-/// The live preview: where frames come from, the stats, and the camera feed.
+/// The live preview: where frames come from, and the stats.
 @MainActor
 @Observable
 final class CaptureModel {
@@ -33,8 +33,6 @@ final class CaptureModel {
 
     let pipeline: VideoPipeline?
     let helper = HelperService()
-    let camera = CameraInstaller()
-    private let feeder = CameraFeeder()
 
     private(set) var source: Source = .off
     var status = ""
@@ -43,14 +41,6 @@ final class CaptureModel {
     var megabytesPerSecond = 0.0
     var measurements: [Measurement] = []
     var measuring: String?
-
-    /// Send the preview to the "ezcap401 (raw)" camera.
-    var feedCamera = UserDefaults.standard.bool(forKey: "feedCamera") {
-        didSet {
-            UserDefaults.standard.set(feedCamera, forKey: "feedCamera")
-            updateCameraFeed()
-        }
-    }
 
     private var raw: RawClient?
     private var rawToken: UUID?
@@ -88,7 +78,6 @@ final class CaptureModel {
         rawToken = token
         CardService.shared.setRelay(client)
         client.start(mode, frameRate: rate)
-        updateCameraFeed()
     }
 
     func startMac(_ format: MacFormat? = nil, input: EzcapInputSignal?) {
@@ -111,7 +100,6 @@ final class CaptureModel {
             guard let error else { return }
             Task { @MainActor in self?.status = "macOS capture failed: \(error.localizedDescription)" }
         }
-        updateCameraFeed()
     }
 
     func stop() {
@@ -122,7 +110,6 @@ final class CaptureModel {
         mac?.stop()
         mac = nil
         source = .off
-        updateCameraFeed()
     }
 
     private func rawEnded(_ token: UUID, _ message: String?) {
@@ -132,24 +119,10 @@ final class CaptureModel {
         CardService.shared.setRelay(nil)
         source = .off
         if let message { status = message }
-        updateCameraFeed()
     }
 
     var macFormats: [MacFormat] {
         MacCapture.cardDevice().map(MacFormat.all) ?? []
-    }
-
-    // MARK: - Virtual camera
-
-    private func updateCameraFeed() {
-        guard let pipeline else { return }
-        if feedCamera, source != .off, feeder.connect() {
-            let feeder = self.feeder
-            pipeline.onOutput = { buffer, time in feeder.send(buffer, time: time) }
-        } else {
-            pipeline.onOutput = nil
-            feeder.disconnect()
-        }
     }
 
     // MARK: - Stats

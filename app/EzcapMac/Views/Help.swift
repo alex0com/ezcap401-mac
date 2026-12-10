@@ -6,7 +6,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
     case hdmiInput, pixelClock, tmds, frl, dsc, chroma, colorRange, hdr, vrr
     case edid, edidTables, liveEDID, keepEDID, hotPlug, presets
     case formats, nv12, yuy2, rgb24, p010, mjpeg, macLimit
-    case rawCapture, helper, latency, virtualCamera, hidpi
+    case rawCapture, helper, latency, hidpi
 
     var id: String { rawValue }
 
@@ -41,7 +41,6 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .rawCapture: "Raw capture"
         case .helper: "Capture helper"
         case .latency: "Latency"
-        case .virtualCamera: "Virtual camera"
         case .hidpi: "HiDPI (Retina) modes"
         }
     }
@@ -120,16 +119,13 @@ enum HelpTopic: String, CaseIterable, Identifiable {
                 + "1440p144 NV12 arrives at about 91 fps. Raw capture reads the card directly at up to about 1 GB/s."
         case .rawCapture:
             "Captures through the app's helper instead of macOS: every format, at the card's full rate. While "
-                + "it runs, other apps can't use the card (use the virtual camera to share it)."
+                + "it runs, other apps can't use the card; stop it and they see it again."
         case .helper:
             "A small program that needs administrator rights to take the card from macOS. Install it once as a "
                 + "background item and it starts by itself; otherwise the app asks for your password each time."
         case .latency:
             "Here: from the moment a frame finished arriving over USB to it being on screen. The source's own "
                 + "frame time and the card's processing come on top."
-        case .virtualCamera:
-            "A camera called “ezcap401 (raw)” that other apps (OBS, Zoom, browsers) can pick. It shows the "
-                + "app's preview, so it reaches raw formats and full frame rates."
         case .hidpi:
             "Retina (“looks like”) modes on a Mac source send a 4K signal, so they're limited to 4K's refresh "
                 + "rates. Use a low-resolution mode (Displays › Show all resolutions) for 1440p at 144 Hz."
@@ -271,7 +267,7 @@ struct GuideSection: Identifiable {
             steps: [
                 "What the source sends (resolution, refresh, colour). The source picks from the card's EDID: EDID pane.",
                 "How the card sends it over USB (NV12, YUY2, RGB24…): Video Formats pane.",
-                "How you watch it: Preview, or the virtual camera in other apps.",
+                "How you watch it: Preview here, or any app through macOS (as “ezcap GameDock Extreme Pro”).",
             ],
             links: [.edid, .formats, .preview]),
         GuideSection(
@@ -323,13 +319,16 @@ struct GuideSection: Identifiable {
             numbered: false,
             links: [.preview]),
         GuideSection(
-            title: "Using the card in OBS, Zoom or a browser", icon: "web.camera",
+            title: "Using the card in other apps", icon: "web.camera",
             steps: [
-                "Virtual Camera › Install Camera, then allow it in System Settings › General › Login Items & Extensions.",
-                "Turn on Send the preview to the camera, and start the preview.",
-                "In the other app, choose “ezcap401 (raw)”. Keep ezcap-mac open: the camera shows its preview.",
+                "OBS, Zoom, browsers and KVM apps see the card as “ezcap GameDock Extreme Pro”, through macOS.",
+                "Raw capture here takes the card from macOS while it runs: other apps lose it until you set "
+                    + "Preview to Off or quit ezcap-mac.",
+                "macOS's capture tops out at about 505 MB/s (1440p144 NV12 arrives at about 91 fps), and doesn't "
+                    + "offer RGB24 or P010.",
             ],
-            links: [.camera]),
+            numbered: false,
+            links: [.preview]),
         GuideSection(
             title: "No password prompts", icon: "key",
             intro: "Raw capture needs administrator rights to take the card from macOS. Install the background helper "

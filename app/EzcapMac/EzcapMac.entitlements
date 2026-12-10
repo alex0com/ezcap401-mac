@@ -2,9 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Installs the virtual camera (a CoreMediaIO system extension). -->
-	<key>com.apple.developer.system-extension.install</key>
-	<true/>
 	<!-- Preview through macOS's own capture (AVFoundation). -->
 	<key>com.apple.security.device.camera</key>
 	<true/>

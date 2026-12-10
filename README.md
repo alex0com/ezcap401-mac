@@ -17,9 +17,8 @@ Host protocol (card):  2 (10 Gb/s)
 
 **There's also a Mac app.** [`app/`](app) is **ezcap-mac.app**: every setting
 below with an explanation next to it (USB link, EDID presets and tables, the
-HDMI input), the card's hidden video formats at full rate in a live preview, and
-an "ezcap401 (raw)" virtual camera for other apps. See [app/README.md](app/README.md)
-for more screenshots.
+HDMI input), and the card's hidden video formats at full rate in a live preview.
+See [app/README.md](app/README.md) for more screenshots.
 
 ![ezcap-mac's Overview: firmware, USB link, HDMI input and the EDID the source sees](screenshots/overview.png)
 

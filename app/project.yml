@@ -31,8 +31,6 @@ targets:
             subpath: Contents/Library/LaunchDaemons
     dependencies:
       - package: EzcapKit
-      - target: EzcapCamera
-        embed: true
       - target: ezcap-uvc
         embed: true
         codeSign: true
@@ -44,19 +42,6 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.alex0com.ezcap-mac
         INFOPLIST_FILE: EzcapMac/Info.plist
         CODE_SIGN_ENTITLEMENTS: EzcapMac/EzcapMac.entitlements
-  EzcapCamera:
-    type: system-extension
-    platform: macOS
-    sources:
-      - path: CameraExtension
-        excludes: ["*.plist", "*.entitlements"]
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.alex0com.ezcap-mac.camera
-        PRODUCT_NAME: com.alex0com.ezcap-mac.camera
-        INFOPLIST_FILE: CameraExtension/Info.plist
-        CODE_SIGN_ENTITLEMENTS: CameraExtension/CameraExtension.entitlements
-        SKIP_INSTALL: YES
   ezcap-uvc:
     type: tool
     platform: macOS

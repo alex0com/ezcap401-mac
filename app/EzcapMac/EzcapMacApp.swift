@@ -25,7 +25,7 @@ struct EzcapMacApp: App {
 }
 
 enum Pane: String, CaseIterable, Identifiable {
-    case overview, link, edid, formats, preview, camera, setups, help, diagnostics
+    case overview, link, edid, formats, preview, setups, help, diagnostics
 
     var id: String { rawValue }
 
@@ -36,7 +36,6 @@ enum Pane: String, CaseIterable, Identifiable {
         case .edid: "EDID"
         case .formats: "Video Formats"
         case .preview: "Preview"
-        case .camera: "Virtual Camera"
         case .setups: "Recommended Setups"
         case .help: "Help"
         case .diagnostics: "Diagnostics"
@@ -50,7 +49,6 @@ enum Pane: String, CaseIterable, Identifiable {
         case .edid: "display"
         case .formats: "film.stack"
         case .preview: "play.rectangle"
-        case .camera: "web.camera"
         case .setups: "star"
         case .help: "questionmark.circle"
         case .diagnostics: "stethoscope"
@@ -82,7 +80,6 @@ struct ContentView: View {
             case .edid: EDIDView()
             case .formats: FormatsView { pane = .preview }
             case .preview: PreviewPane()
-            case .camera: CameraView()
             case .setups: SetupsView { pane = .preview }
             case .help: HelpView { pane = $0 }
             case .diagnostics: DiagnosticsView()

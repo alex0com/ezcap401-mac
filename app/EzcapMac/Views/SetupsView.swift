@@ -1,43 +1,6 @@
 import EzcapKit
 import SwiftUI
 
-struct CameraView: View {
-    @Environment(CaptureModel.self) private var capture
-
-    var body: some View {
-        @Bindable var capture = capture
-        Form {
-            Section {
-                Text("“ezcap401 (raw)” is a camera other apps can pick (OBS, Zoom, browsers). It shows this app's "
-                    + "preview, so it reaches raw formats and full frame rates that macOS's own capture can't.")
-                    .foregroundStyle(.secondary)
-                InfoRow("Camera", capture.camera.isAvailable ? "Available to apps" : "Not installed", topic: .virtualCamera)
-                Text(capture.camera.state.label).foregroundStyle(.secondary)
-                HStack {
-                    Button("Install Camera") { capture.camera.install() }
-                    Button("Uninstall") { capture.camera.uninstall() }
-                    Spacer()
-                }
-            }
-            Section {
-                Toggle("Send the preview to the camera", isOn: $capture.feedCamera)
-                Text("The camera shows a picture while ezcap-mac is open and the preview is running. Apps choose "
-                    + "the size and frame rate; the camera scales to fit.")
-                    .foregroundStyle(.secondary)
-                if capture.feedCamera, capture.source == .off {
-                    Note(.tip, "Start the preview (Preview, or a Recommended Setup) to give the camera a picture.")
-                }
-            }
-            Section("Notes") {
-                Note(.tip, "The app must be in the Applications folder to install the camera.")
-                Note(.tip, "While raw capture runs, the card itself is hidden from other apps; this camera is how they see it.")
-            }
-        }
-        .formStyle(.grouped)
-        .navigationTitle("Virtual Camera")
-    }
-}
-
 struct SetupsView: View {
     @Environment(CardModel.self) private var card
     @Environment(CaptureModel.self) private var capture
@@ -107,14 +70,6 @@ struct SetupsView: View {
                     capture.startMac(input: card.input?.signal)
                     showPreview()
                 })
-            setup(
-                "Use the card in OBS, Zoom or a browser",
-                steps: [
-                    "Virtual Camera › Install Camera, then approve it in System Settings.",
-                    "Turn on Send the preview to the camera and start any preview.",
-                    "In the other app, pick “ezcap401 (raw)”.",
-                ],
-                note: nil, apply: nil)
             Section { ActivityBar() }
         }
         .formStyle(.grouped)

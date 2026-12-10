@@ -11,10 +11,6 @@ struct PreviewPane: View {
         VStack(spacing: 0) {
             HStack {
                 sourceMenu
-                Toggle("Send to camera", isOn: $capture.feedCamera)
-                    .toggleStyle(.checkbox)
-                    .help("Show this preview as the “ezcap401 (raw)” camera in other apps")
-                InfoButton(.virtualCamera)
                 Spacer()
                 Button {
                     NSApp.keyWindow?.toggleFullScreen(nil)

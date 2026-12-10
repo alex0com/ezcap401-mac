@@ -16,6 +16,8 @@ if [ -z "$TEAM" ]; then
 fi
 swift scripts/make-icon.swift >/dev/null
 xcodegen generate --quiet
+# Xcode doesn't delete parts of earlier builds from the bundle; start clean.
+rm -rf build/Build/Products/Release/ezcap-mac.app
 xcodebuild -project EzcapMac.xcodeproj -scheme EzcapMac -configuration Release -derivedDataPath build \
     -allowProvisioningUpdates -allowProvisioningDeviceRegistration DEVELOPMENT_TEAM="$TEAM" build \
     | grep -E 'error:|BUILD' || true

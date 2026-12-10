@@ -5,13 +5,13 @@ import Metal
 import QuartzCore
 import simd
 
-/// Turns captured frames into BGRA images on the GPU, draws them to the
-/// preview layer and hands them to the virtual camera.
+/// Turns captured frames into BGRA images on the GPU and draws them to the
+/// preview layer.
 ///
 /// Raw frames from the helper are unpacked straight from its shared memory
 /// (NV12, YUY2, bottom-up BGR24, P010); frames from macOS's capture arrive as
 /// IOSurface-backed pixel buffers (420v, yuvs). Both end up in one BGRA
-/// pixel buffer per frame, so the preview and the camera see the same image.
+/// pixel buffer per frame, which the preview draws with bicubic scaling.
 /// Frames are presented as soon as they're ready, without waiting for vsync.
 final class VideoPipeline: @unchecked Sendable {
     struct Stats {
@@ -29,8 +29,6 @@ final class VideoPipeline: @unchecked Sendable {
 
     let device: MTLDevice
     let layer = CAMetalLayer()
-    /// Called with each finished BGRA frame (after the GPU is done).
-    var onOutput: ((CVPixelBuffer, CMTime) -> Void)?
     /// Called on the capture thread when the frame size changes.
     var onSizeChange: ((CGSize) -> Void)?
 
@@ -263,11 +261,7 @@ final class VideoPipeline: @unchecked Sendable {
             }
             commands.present(drawable)
         }
-        let onOutput = self.onOutput
-        commands.addCompletedHandler { _ in
-            withExtendedLifetime(keep) {}
-            onOutput?(output, timestamp)
-        }
+        commands.addCompletedHandler { _ in withExtendedLifetime((keep, output)) {} }
         commands.commit()
     }
 

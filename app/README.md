@@ -11,7 +11,6 @@ full rate.
 | EDID | The live EDID, presets built from the card's Default EDID, the 7 built-in tables, custom files, hot-plug, keep-after-replug |
 | Video Formats | Every USB format, including the ones macOS hides (RGB24, P010), with bandwidth; Preview and Measure buttons |
 | Preview | Live video through macOS or raw through the helper, with fps, latency and MB/s |
-| Virtual Camera | “ezcap401 (raw)”, a camera other apps can use, fed from the preview |
 | Recommended Setups | One click: EDID plus capture mode for common setups |
 | Help | What every term means |
 | Diagnostics | Background helper, firmware safety switch, read-only probe, log, report |
@@ -27,12 +26,10 @@ written.
 | ![Overview](../screenshots/overview.png) | ![USB Link](../screenshots/usb-link.png) |
 | **EDID** | **Video Formats** |
 | ![EDID](../screenshots/edid.png) | ![Video Formats](../screenshots/video-formats.png) |
-| **Preview** (raw RGB24 at 1440p: 90 fps, full colour) | **Virtual Camera** |
-| ![Preview](../screenshots/preview.png) | ![Virtual Camera](../screenshots/virtual-camera.png) |
-| **Recommended Setups** | **Help** |
-| ![Recommended Setups](../screenshots/recommended-setups.png) | ![Help](../screenshots/help.png) |
-| **Diagnostics** | |
-| ![Diagnostics](../screenshots/diagnostics.png) | |
+| **Preview** (raw RGB24 at 1440p: 90 fps, full colour) | **Recommended Setups** |
+| ![Preview](../screenshots/preview.png) | ![Recommended Setups](../screenshots/recommended-setups.png) |
+| **Help** | **Diagnostics** |
+| ![Help](../screenshots/help.png) | ![Diagnostics](../screenshots/diagnostics.png) |
 
 ## Parts
 
@@ -40,7 +37,6 @@ written.
   Unit tested (`swift test`), including presets checked byte for byte against
   `edid/make-novrr.py`.
 - `EzcapMac/`: the SwiftUI app.
-- `CameraExtension/`: the CoreMediaIO camera extension.
 - `Helper/`: the launchd job for the capture helper, built from `../ezcap-uvc.c`.
   Registered with SMAppService, launchd starts it when the app connects, so raw
   capture needs no password after a one-time approval. Until it's approved, the
@@ -62,15 +58,14 @@ sh app/scripts/build-dmg.sh           # build a drag-to-install DMG in app/build
 The app is signed for development, so it runs on Macs registered in that
 account. Sharing builds with other people needs a Developer ID certificate and
 notarization. The bundle IDs (`com.alex0com.ezcap-mac…`) belong to one account;
-to build under your own account, change them in `project.yml`, the two
-`Info.plist`s and `Helper/`, and in the app's constants.
+to build under your own account, change them in `project.yml`, `Info.plist`,
+`Helper/` and the app's constants.
 
-The camera extension only installs from `/Applications`. First run:
+First run: Diagnostics › Install Helper, then allow it in System Settings ›
+General › Login Items & Extensions, so raw capture doesn't ask for a password.
 
-1. Diagnostics › Install Helper, then allow it in System Settings › General ›
-   Login Items & Extensions.
-2. Virtual Camera › Install Camera, then allow it in the same place
-   (Camera Extensions).
+Other apps (OBS, Zoom, KVM apps) use the card through macOS as “ezcap
+GameDock Extreme Pro”. While raw capture runs in ezcap-mac, they lose it.
 
 Quit other apps that control the card (ezcap-mac CLI, KVM Serial) while using
 this one: the card has one command mailbox.
