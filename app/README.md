@@ -39,7 +39,8 @@ Needs Xcode signed in to the Apple Developer team in `project.yml`
 
 ```sh
 brew install xcodegen libusb
-sh app/build.sh install     # builds and copies ezcap-mac.app to /Applications
+sh app/scripts/build-app.sh install   # build, and copy to /Applications
+sh app/scripts/build-dmg.sh           # build a drag-to-install DMG in app/build/
 ```
 
 The camera extension only installs from `/Applications`. First run:

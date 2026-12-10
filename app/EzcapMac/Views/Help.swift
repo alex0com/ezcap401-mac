@@ -160,15 +160,190 @@ struct InfoButton: View {
     }
 }
 
+/// How to use the app, in tasks, plus the terms.
 struct HelpView: View {
+    var open: (Pane) -> Void
+    @State private var page = 0
+
     var body: some View {
-        List(HelpTopic.allCases) { topic in
-            VStack(alignment: .leading, spacing: 4) {
-                Text(topic.title).font(.headline)
-                Text(topic.text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        VStack(spacing: 0) {
+            Picker("", selection: $page) {
+                Text("Guide").tag(0)
+                Text("Terms").tag(1)
             }
-            .padding(.vertical, 4)
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(maxWidth: 260)
+            .padding(10)
+            if page == 0 {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        ForEach(GuideSection.all) { section in
+                            GuideBox(section: section, open: open)
+                        }
+                    }
+                    .padding()
+                    .frame(maxWidth: 760, alignment: .leading)
+                }
+            } else {
+                List(HelpTopic.allCases) { topic in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(topic.title).font(.headline)
+                        Text(topic.text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.vertical, 4)
+                }
+            }
         }
         .navigationTitle("Help")
     }
+}
+
+private struct GuideBox: View {
+    let section: GuideSection
+    var open: (Pane) -> Void
+
+    var body: some View {
+        GroupBox {
+            VStack(alignment: .leading, spacing: 8) {
+                if let intro = section.intro { Text(intro).fixedSize(horizontal: false, vertical: true) }
+                ForEach(section.steps.indices, id: \.self) { i in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(section.numbered ? "\(i + 1)." : "•").foregroundStyle(.secondary).frame(width: 18, alignment: .trailing)
+                        Text(section.steps[i]).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                if !section.table.isEmpty {
+                    Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
+                        ForEach(section.table.indices, id: \.self) { r in
+                            GridRow {
+                                ForEach(section.table[r].indices, id: \.self) { c in
+                                    Text(section.table[r][c]).font(r == 0 ? .callout.bold() : .callout)
+                                }
+                            }
+                            if r == 0 { Divider() }
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+                if !section.links.isEmpty {
+                    HStack {
+                        ForEach(section.links, id: \.self) { pane in
+                            Button("Open \(pane.title)") { open(pane) }
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(6)
+        } label: {
+            Label(section.title, systemImage: section.icon).font(.headline)
+        }
+    }
+}
+
+/// One task in the guide.
+struct GuideSection: Identifiable {
+    let title: String
+    let icon: String
+    var intro: String?
+    var steps: [String] = []
+    var numbered = true
+    var table: [[String]] = []
+    var links: [Pane] = []
+
+    var id: String { title }
+
+    static let all: [GuideSection] = [
+        GuideSection(
+            title: "Getting started", icon: "power",
+            steps: [
+                "Plug the card straight into the Mac (not a hub or dock) with its USB-C cable.",
+                "Overview shows the card, its firmware and the HDMI input. If the USB link says 5 Gb/s, set "
+                    + "USB Link › Force speed to 10 Gb/s once; the card remembers it.",
+                "Quit other apps that control the card (KVM Serial, the ezcap-mac command-line tool) while this one is open.",
+            ],
+            links: [.overview, .link]),
+        GuideSection(
+            title: "How the picture gets to your screen", icon: "arrow.right.circle",
+            intro: "Three settings decide what you see. The app has a pane for each:",
+            steps: [
+                "What the source sends (resolution, refresh, colour). The source picks from the card's EDID: EDID pane.",
+                "How the card sends it over USB (NV12, YUY2, RGB24…): Video Formats pane.",
+                "How you watch it: Preview, or the virtual camera in other apps.",
+            ],
+            links: [.edid, .formats, .preview]),
+        GuideSection(
+            title: "Choosing a mode: colour or refresh rate", icon: "slider.horizontal.3",
+            intro: "The card can't send full colour and a high refresh rate at 1440p together; its firmware offers "
+                + "RGB24 and YUY2 at 2560×1440 only up to 60 fps. Pick by what matters most:",
+            numbered: false,
+            table: [
+                ["Goal", "Source sends", "Capture", "Result"],
+                ["Most responsive", "2560×1440 at 144 Hz", "Raw NV12 1440p144", "144 fps, colour at ¼ resolution"],
+                ["Full colour", "2560×1440 (any rate)", "Raw RGB24 1440p60", "60 fps, every pixel's colour"],
+                ["Both, smaller", "1920×1080 at 120 Hz", "Raw RGB24 1080p120", "120 fps, full colour, 1080p"],
+                ["Sharp 4K", "3840×2160 at 60 Hz", "Raw RGB24 4K30 or NV12 4K60", "full colour at 30, or 60 fps"],
+            ],
+            links: [.setups, .formats]),
+        GuideSection(
+            title: "What 4:2:0 (NV12) loses", icon: "eye",
+            intro: "NV12 keeps full brightness detail, so black and white text stays sharp. Only fine colour detail "
+                + "softens: coloured text, thin coloured lines, red underlines. On a typical desktop the difference "
+                + "is small; choose RGB24 when colour accuracy matters more than smooth motion."),
+        GuideSection(
+            title: "Setting up a Mac as the source", icon: "laptopcomputer",
+            steps: [
+                "Apply a preset in EDID (Responsive 1440p144 for most USB-C docks and adapters).",
+                "On the source Mac: System Settings › Displays, show all resolutions, then pick 2560×1440 (not a "
+                    + "“looks like” mode) and the refresh rate.",
+                "Check Overview › HDMI input: it shows the mode, refresh rate and colour the card receives.",
+                "Measuring refresh with a web page? Use Chrome. Safari shows half the rate on high-refresh displays.",
+            ],
+            links: [.edid, .overview]),
+        GuideSection(
+            title: "4K above 60 Hz", icon: "4k.tv",
+            steps: [
+                "Needs HDMI 2.1 from the source: a graphics card's own HDMI 2.1 port works; most USB-C adapters and docks don't.",
+                "Apply EDID › HDMI 2.1, no VRR, and set the source to 3840×2160 at 120 or 144 Hz.",
+                "Preview › macOS › Automatic captures it as MJPEG (the only format the card uses for 4K above 60).",
+            ],
+            links: [.edid, .preview]),
+        GuideSection(
+            title: "Live preview and its numbers", icon: "gauge.with.dots.needle.67percent",
+            steps: [
+                "Raw capture uses the app's helper and reaches every format at the card's full rate. macOS capture is what other apps get.",
+                "fps: frames shown per second. MB/s: data over USB.",
+                "to screen: from a frame finishing its USB transfer to being on screen. delivered: how long the hand-off to the app took.",
+                "dropped: frames the card sent that arrived too late to show.",
+            ],
+            numbered: false,
+            links: [.preview]),
+        GuideSection(
+            title: "Using the card in OBS, Zoom or a browser", icon: "web.camera",
+            steps: [
+                "Virtual Camera › Install Camera, then allow it in System Settings › General › Login Items & Extensions.",
+                "Turn on Send the preview to the camera, and start the preview.",
+                "In the other app, choose “ezcap401 (raw)”. Keep ezcap-mac open: the camera shows its preview.",
+            ],
+            links: [.camera]),
+        GuideSection(
+            title: "No password prompts", icon: "key",
+            intro: "Raw capture needs administrator rights to take the card from macOS. Install the background helper "
+                + "once (Diagnostics › Install Helper, then allow it in Login Items) and it starts by itself.",
+            links: [.diagnostics]),
+        GuideSection(
+            title: "Troubleshooting", icon: "wrench.and.screwdriver",
+            steps: [
+                "No picture after changing the EDID: set the source back to 60 Hz, or apply Responsive 1440p144. "
+                    + "Replugging the HDMI cable brings back the card's active built-in table.",
+                "Card not found: unplug and replug it; quit other apps that use it.",
+                "Fewer fps than expected: check Overview for a hub or a 5 Gb/s link; macOS capture tops out at about "
+                    + "505 MB/s, so use raw capture.",
+                "Raw capture won't start: see Diagnostics for the helper's state and log.",
+                "Something else: Diagnostics › Save Report, and look at the log.",
+            ],
+            numbered: false,
+            links: [.diagnostics]),
+    ]
 }

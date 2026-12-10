@@ -84,7 +84,7 @@ struct ContentView: View {
             case .preview: PreviewPane()
             case .camera: CameraView()
             case .setups: SetupsView { pane = .preview }
-            case .help: HelpView()
+            case .help: HelpView { pane = $0 }
             case .diagnostics: DiagnosticsView()
             }
         }
