@@ -20,6 +20,20 @@ Changes are only allowed on tested firmware (2422.02.02.01) unless you allow
 them in Diagnostics. EDIDs are loaded into the card's memory; its flash is never
 written.
 
+## Screenshots
+
+| Overview | USB Link |
+|---|---|
+| ![Overview](../screenshots/overview.png) | ![USB Link](../screenshots/usb-link.png) |
+| **EDID** | **Video Formats** |
+| ![EDID](../screenshots/edid.png) | ![Video Formats](../screenshots/video-formats.png) |
+| **Preview** (raw RGB24 at 1440p: 90 fps, full colour) | **Virtual Camera** |
+| ![Preview](../screenshots/preview.png) | ![Virtual Camera](../screenshots/virtual-camera.png) |
+| **Recommended Setups** | **Help** |
+| ![Recommended Setups](../screenshots/recommended-setups.png) | ![Help](../screenshots/help.png) |
+| **Diagnostics** | |
+| ![Diagnostics](../screenshots/diagnostics.png) | |
+
 ## Parts
 
 - `EzcapKit/`: the card protocol, EDID decoding and presets, USB format parsing.
