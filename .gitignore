@@ -10,3 +10,4 @@ app/build/
 app/EzcapMac.xcodeproj/
 app/EzcapKit/.build/
 app/EzcapKit/.swiftpm/
+app/.team

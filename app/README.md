@@ -34,14 +34,22 @@ written.
 
 ## Build
 
-Needs Xcode signed in to the Apple Developer team in `project.yml`
-(Xcode › Settings › Accounts), XcodeGen and libusb:
+Needs Xcode signed in to an Apple Developer account (Xcode › Settings ›
+Accounts), XcodeGen and libusb. Put your team ID in `app/.team` (or set
+`DEVELOPMENT_TEAM`); it's the OU field of your Apple Development certificate:
 
 ```sh
 brew install xcodegen libusb
+echo YOURTEAMID > app/.team
 sh app/scripts/build-app.sh install   # build, and copy to /Applications
 sh app/scripts/build-dmg.sh           # build a drag-to-install DMG in app/build/
 ```
+
+The app is signed for development, so it runs on Macs registered in that
+account. Sharing builds with other people needs a Developer ID certificate and
+notarization. The bundle IDs (`com.alex0com.ezcap-mac…`) belong to one account;
+to build under your own account, change them in `project.yml`, the two
+`Info.plist`s and `Helper/`, and in the app's constants.
 
 The camera extension only installs from `/Applications`. First run:
 
