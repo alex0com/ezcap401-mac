@@ -230,6 +230,7 @@ final class CaptureModel {
         let elapsed = CACurrentMediaTime() - t0
         client.stop()
         measurements.insert(Measurement(label: label, fps: Double(frames) / elapsed,
-                                        megabytesPerSecond: Double(bytes) / elapsed / 1e6, expectedFPS: rate), at: 0)
+                                        megabytesPerSecond: Double(bytes) / elapsed / 1e6,
+                                        expectedFPS: mode.deliveredRate(rate)), at: 0)
     }
 }

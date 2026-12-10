@@ -647,9 +647,10 @@ out_close:
 
 /* ---------- Frame server ----------
  * One client at a time on a Unix socket. The client sends
- *   "START <format index> <frame index> <fps> [SHM]\n"
+ *   "START <format index> <frame index> <fps> [SHM] [EXACT]\n"
  * and gets a 32-byte header per frame (see emit_frame), followed by the frame
  * unless SHM was asked for: then frames are in the shared memory SHM_NAME,
+ * (EXACT asks for <fps> even if the card doesn't list it, as --exact does)
  * SHM_SLOTS slots of SHM_SLOT_BYTES, frame `seq` in slot seq % SHM_SLOTS.
  * While capturing, the client can also send vendor commands (client_line).
  * Disconnecting stops capture and hands the card back to macOS; the server
@@ -739,7 +740,8 @@ static int serve(const char *path, int idle, uid_t owner, int from_launchd) {
             close(c);
             continue;
         }
-        use_shm = strcmp(flag, "SHM") == 0;
+        use_shm = strstr(line, " SHM") != NULL;
+        exact_rate = strstr(line, " EXACT") != NULL;
         if (use_shm && (shm_base == NULL || shm_owner != uid) && shm_setup(uid)) {
             fprintf(stderr, "no shared memory; frames go over the socket\n");
             use_shm = 0;

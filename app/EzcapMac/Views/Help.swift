@@ -108,7 +108,8 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .yuy2:
             "Uncompressed, colour at half resolution across (4:2:2). Sharper text than NV12, at up to 60 fps for 1440p."
         case .rgb24:
-            "Uncompressed full colour (4:4:4). The sharpest text; up to 1440p60 or 4K30. Hidden by macOS."
+            "Uncompressed full colour (4:4:4). The sharpest text; 1440p at 89 fps (an unlisted mode), 1080p120 "
+                + "or 4K30. Hidden by macOS."
         case .p010:
             "Uncompressed 10-bit 4:2:0, for HDR sources. Hidden by macOS."
         case .mjpeg:
@@ -275,14 +276,15 @@ struct GuideSection: Identifiable {
             links: [.edid, .formats, .preview]),
         GuideSection(
             title: "Choosing a mode: colour or refresh rate", icon: "slider.horizontal.3",
-            intro: "The card can't send full colour and a high refresh rate at 1440p together; its firmware offers "
-                + "RGB24 and YUY2 at 2560×1440 only up to 60 fps. Pick by what matters most:",
+            intro: "At 2560×1440 the card's USB output (about 1 GB/s) limits full colour to 89 fps. The faster "
+                + "rates for RGB24 and YUY2 are unlisted modes, tested on firmware 2422.02.02.01. Pick by what matters most:",
             numbered: false,
             table: [
                 ["Goal", "Source sends", "Capture", "Result"],
-                ["Most responsive", "2560×1440 at 144 Hz", "Raw NV12 1440p144", "144 fps, colour at ¼ resolution"],
-                ["Full colour", "2560×1440 (any rate)", "Raw RGB24 1440p60", "60 fps, every pixel's colour"],
-                ["Both, smaller", "1920×1080 at 120 Hz", "Raw RGB24 1080p120", "120 fps, full colour, 1080p"],
+                ["Most responsive", "2560×1440 at 144 Hz", "Raw NV12 1440p 144", "144 fps, colour at ¼ resolution"],
+                ["Balanced", "2560×1440 at 144 Hz", "Raw YUY2 1440p 144 → 132", "132 fps, colour at ½ resolution"],
+                ["Full colour", "2560×1440 at 144 Hz", "Raw RGB24 1440p 120 → 89", "89 fps, every pixel's colour"],
+                ["Full colour, 1080p", "1920×1080 at 120 Hz", "Raw RGB24 1080p 120", "120 fps, every pixel's colour"],
                 ["Sharp 4K", "3840×2160 at 60 Hz", "Raw RGB24 4K30 or NV12 4K60", "full colour at 30, or 60 fps"],
             ],
             links: [.setups, .formats]),

@@ -14,9 +14,10 @@ public enum EzcapRaw {
 
     /// The request that starts capture; with `sharedMemory` frames stay in
     /// the helper's shared memory and only headers come over the socket.
+    /// A rate the card doesn't list adds EXACT, so the helper asks for it as is.
     public static func startRequest(_ mode: Mode, frameRate: Double, sharedMemory: Bool = true) -> String {
         "START \(mode.formatIndex) \(mode.frameIndex) \(String(format: "%.3f", frameRate))"
-            + (sharedMemory ? " SHM" : "") + "\n"
+            + (sharedMemory ? " SHM" : "") + (mode.isUnlisted(frameRate) ? " EXACT" : "") + "\n"
     }
 
     /// A vendor command for the helper to send while it owns the card.
@@ -36,18 +37,31 @@ public enum EzcapRaw {
         public let height: Int
         /// As the card lists them, highest first.
         public let frameRates: [Double]
+        /// Rates the card accepts without listing them, tested on this
+        /// firmware: requested rate → frames per second it actually sends.
+        public var unlistedRates: [Double: Double] = [:]
 
         public init(formatIndex: Int, formatName: String, frameIndex: Int, width: Int, height: Int,
-                    frameRates: [Double]) {
+                    frameRates: [Double], unlistedRates: [Double: Double] = [:]) {
             self.formatIndex = formatIndex
             self.formatName = formatName
             self.frameIndex = frameIndex
             self.width = width
             self.height = height
             self.frameRates = frameRates
+            self.unlistedRates = unlistedRates
         }
 
+        /// Listed and unlisted rates, highest first.
+        public var allRates: [Double] { (frameRates + unlistedRates.keys).sorted(by: >) }
+
+        public func isUnlisted(_ rate: Double) -> Bool { !frameRates.contains(rate) && unlistedRates[rate] != nil }
+
+        /// Frames per second the card sends when asked for `rate`.
+        public func deliveredRate(_ rate: Double) -> Double { unlistedRates[rate] ?? rate }
+
         /// Bytes per second over USB at `frameRate`, for uncompressed formats.
+        /// At what the card actually sends for `frameRate`.
         public func bytesPerSecond(at frameRate: Double) -> Double? {
             let bytesPerPixel: Double? = switch formatName {
             case "NV12": 1.5
@@ -55,7 +69,7 @@ public enum EzcapRaw {
             case "RGB24", "P010": 3
             default: nil
             }
-            return bytesPerPixel.map { Double(width * height) * $0 * frameRate }
+            return bytesPerPixel.map { Double(width * height) * $0 * deliveredRate(frameRate) }
         }
     }
 

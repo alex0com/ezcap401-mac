@@ -74,11 +74,25 @@ public struct VideoFormat: Sendable, Hashable, Identifiable {
             }
             i += length
         }
-        return formats.map {
-            VideoFormat(index: $0.index, name: $0.name, kind: $0.kind, bitsPerPixel: $0.bpp, modes: $0.modes,
-                        isBT709: $0.bt709)
+        return formats.map { f in
+            let modes = f.modes.map { mode -> EzcapRaw.Mode in
+                var mode = mode
+                mode.unlistedRates = unlistedRates["\(f.name) \(mode.width)x\(mode.height)"] ?? [:]
+                return mode
+            }
+            return VideoFormat(index: f.index, name: f.name, kind: f.kind, bitsPerPixel: f.bpp, modes: modes,
+                               isBT709: f.bt709)
         }
     }
+
+    /// Rates the card accepts at 2560×1440 without listing them, measured
+    /// on firmware 2422.02.02.01 at 10 Gb/s: requested → delivered fps. The
+    /// card's USB output (about 1 GB/s) sets the delivered rate; 100 fps
+    /// isn't accepted at all (the card falls back to 30).
+    public static let unlistedRates: [String: [Double: Double]] = [
+        "YUY2 2560x1440": [120: 120, 144: 132],
+        "RGB24 2560x1440": [120: 89],
+    ]
 
     static func formatName(_ guid: [UInt8]) -> String {
         // MEDIASUBTYPE_RGB24, {e436eb7d-524f-11ce-9f53-0020af0ba770}

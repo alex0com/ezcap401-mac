@@ -51,8 +51,8 @@ struct PreviewPane: View {
                     Menu(format.name) {
                         ForEach(format.modes) { mode in
                             Menu(mode.sizeLabel) {
-                                ForEach(mode.frameRates, id: \.self) { rate in
-                                    Button("\(MacFormat.rateLabel(rate)) fps") { capture.startRaw(mode, rate: rate) }
+                                ForEach(mode.allRates, id: \.self) { rate in
+                                    Button(rateLabel(mode, rate)) { capture.startRaw(mode, rate: rate) }
                                 }
                             }
                         }

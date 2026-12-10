@@ -59,6 +59,29 @@ struct SetupsView: View {
                     startRaw("NV12", 2560, 1440, 144)
                 })
             setup(
+                "Full colour at 1440p, nearly 90 fps",
+                steps: [
+                    "Applies the Responsive 1440p144 EDID (RGB, classic HDMI).",
+                    "On the source: 2560×1440 at 144 Hz, as for the responsive setup.",
+                    "Captures raw RGB24 1440p, asked for 120 fps: the card sends 89 fps in full colour, all its USB link carries.",
+                ],
+                note: "An unlisted mode (tested on firmware 2422.02.02.01). Each frame takes 10 ms over USB, against 5 ms for NV12.",
+                apply: {
+                    await card.applyPreset(.responsive1440, keep: true)
+                    startRaw("RGB24", 2560, 1440, 120)
+                })
+            setup(
+                "Half colour at 1440p, 132 fps",
+                steps: [
+                    "Applies the Responsive 1440p144 EDID.",
+                    "Captures raw YUY2 (4:2:2) 1440p, asked for 144 fps: the card sends 132 fps with twice NV12's colour detail.",
+                ],
+                note: "A middle ground between NV12 1440p144 and RGB24.",
+                apply: {
+                    await card.applyPreset(.responsive1440, keep: true)
+                    startRaw("YUY2", 2560, 1440, 144)
+                })
+            setup(
                 "Sharpest text at 4K",
                 steps: [
                     "Applies the Sharp 4K60 EDID (RGB, classic HDMI).",
@@ -105,7 +128,7 @@ struct SetupsView: View {
             card.fail("The card doesn't offer \(name) \(width)×\(height).")
             return
         }
-        capture.startRaw(mode, rate: mode.frameRates.min { abs($0 - rate) < abs($1 - rate) } ?? rate)
+        capture.startRaw(mode, rate: mode.allRates.min { abs($0 - rate) < abs($1 - rate) } ?? rate)
         showPreview()
     }
 

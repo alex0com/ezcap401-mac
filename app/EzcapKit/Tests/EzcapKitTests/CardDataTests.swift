@@ -144,3 +144,24 @@ private func bytes(_ hex: String) -> [UInt8] {
         #expect(throws: EzcapError.self) { try EDIDPreset.sharp4K60.build(from: [UInt8](repeating: 0, count: 256)) }
     }
 }
+
+@Suite struct UnlistedRateTests {
+    @Test func fullColourAt1440pAsks120AndGets89() throws {
+        let formats = VideoFormat.parse(configuration: try fixture("ezcap401-config-10g.bin"))
+        let rgb = try #require(formats.first { $0.name == "RGB24" }?.modes.first { $0.width == 2560 && $0.height == 1440 })
+        #expect(rgb.frameRates.first == 60)
+        #expect(rgb.allRates.first == 120)
+        #expect(rgb.isUnlisted(120) && !rgb.isUnlisted(60))
+        #expect(rgb.deliveredRate(120) == 89)
+        #expect(rgb.bytesPerSecond(at: 120) == Double(2560 * 1440 * 3 * 89))
+        #expect(EzcapRaw.startRequest(rgb, frameRate: 120) == "START 5 3 120.000 SHM EXACT\n")
+        #expect(EzcapRaw.startRequest(rgb, frameRate: 60) == "START 5 3 60.000 SHM\n")
+    }
+
+    @Test func otherModesHaveNone() throws {
+        let formats = VideoFormat.parse(configuration: try fixture("ezcap401-config-10g.bin"))
+        let nv12 = try #require(formats.first { $0.name == "NV12" }?.modes.first { $0.width == 2560 && $0.height == 1440 })
+        #expect(nv12.unlistedRates.isEmpty)
+        #expect(nv12.allRates == nv12.frameRates)
+    }
+}

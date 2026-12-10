@@ -76,10 +76,10 @@ private struct ModeRow: View {
         HStack {
             Text(mode.sizeLabel).frame(width: 90, alignment: .leading).monospacedDigit()
             Picker("", selection: $rate) {
-                ForEach(mode.frameRates, id: \.self) { Text("\(MacFormat.rateLabel($0)) fps").tag($0) }
+                ForEach(mode.allRates, id: \.self) { Text(rateLabel(mode, $0)).tag($0) }
             }
             .labelsHidden()
-            .frame(width: 110)
+            .frame(width: 170)
             if let bytes = mode.bytesPerSecond(at: rate) {
                 Text(bytes.megabytes).monospacedDigit().frame(width: 80, alignment: .trailing)
                     .foregroundStyle(bytes > USBBandwidth.cardLimit ? .red
@@ -103,4 +103,12 @@ private struct ModeRow: View {
         }
         .onAppear { if rate == 0 { rate = mode.frameRates.first ?? 60 } }
     }
+}
+
+/// "120 fps", or for a rate the card doesn't list, "120 → 89 fps (unlisted)".
+func rateLabel(_ mode: EzcapRaw.Mode, _ rate: Double) -> String {
+    let asked = MacFormat.rateLabel(rate)
+    guard mode.isUnlisted(rate) else { return "\(asked) fps" }
+    let delivered = mode.deliveredRate(rate)
+    return delivered == rate ? "\(asked) fps (unlisted)" : "\(asked) → \(MacFormat.rateLabel(delivered)) fps (unlisted)"
 }
