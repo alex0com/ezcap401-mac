@@ -1,0 +1,13 @@
+# Build output
+ezcap-mac
+ezcap-uvc
+
+# macOS
+.DS_Store
+
+# App build output
+app/build/
+app/EzcapMac.xcodeproj/
+app/EzcapKit/.build/
+app/EzcapKit/.swiftpm/
+app/.team

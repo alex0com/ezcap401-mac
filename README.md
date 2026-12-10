@@ -15,6 +15,11 @@ Force-speed setting:   3 = 10 Gb/s (observed)
 Host protocol (card):  2 (10 Gb/s)
 ```
 
+**There's also a Mac app.** [`app/`](app) is **ezcap-mac.app**: every setting
+below with an explanation next to it (USB link, EDID presets and tables, the
+HDMI input), the card's hidden video formats at full rate in a live preview, and
+an "ezcap401 (raw)" virtual camera for other apps. See [app/README.md](app/README.md).
+
 > **Use at your own risk.** `set-speed` writes a setting into the card's
 > non-volatile storage, using a protocol reconstructed from the vendor's Windows
 > libraries. It has been tested on **one** card (firmware `2422.02.02.01`). Not
@@ -24,9 +29,17 @@ Host protocol (card):  2 (10 Gb/s)
 
 | File | What it is |
 |---|---|
+| `app/` | **ezcap-mac.app**, the Mac app ([details](app/README.md)) |
 | `ezcap-mac.c` | The macOS tool (one C file) |
-| `build.sh` | Builds `ezcap-mac` with clang |
+| `ezcap-uvc.c` | Captures video with libusb, including the formats macOS hides ([details](#capturing-the-formats-macos-hides-ezcap-uvc)) |
+| `build.sh` | Builds `ezcap-mac`, and `ezcap-uvc` if libusb is installed |
 | `extract-uvc-dlls.py` | Fixes the UVC Multi-Tool crash on Windows ([details](#fixing-the-uvc-multi-tool-crash-windows)) |
+| `edid/ezcap-novrr.bin` | The Default EDID with VRR removed ([details](#loading-a-custom-edid-4k144-without-vrr)) |
+| `edid/ezcap-novrr-frl40/32/24.bin` | Same, with HDMI 2.1 FRL capped at 40/32/24 Gbps |
+| `edid/ezcap-tmds.bin` | Every Default mode that fits classic HDMI (no FRL): up to 1440p144, 1080p240, 4K60 |
+| `edid/ezcap-tmds-1440.bin` | Same, with 2560x1440@144 as the native mode so macOS sends 1440p, not 4K60 |
+| `edid/ezcap-tmds-1440-rgb.bin` | Same again, 8-bit RGB only (no deep colour or HDR), like the card's own TMDS tables |
+| `edid/make-novrr.py` | Builds these from your card's Default EDID, and decodes any EDID file |
 
 ---
 
@@ -63,6 +76,13 @@ you move the card to a computer without a 10 Gb/s port, set it back to `0` first
 | `status` | No | Link speed macOS negotiated; finds the Realtek extension unit and reads its control sizes |
 | `get-speed` | No | Force-speed setting and the host protocol the card reports |
 | `set-speed N --yes` | **Yes** | Sets force speed (vendor command `0x8E`) |
+| `edid-list` | No | Reads and decodes the card's 7 built-in EDIDs |
+| `edid-get` | No | Shows which EDID table is active |
+| `edid-set N --yes` | **Yes** | Makes EDID table N active (vendor command `0x55`), like UVC Multi-Tool's EDID dialog |
+| `edid-live [FILE]` | No | Shows the EDID the card is serving to the source right now; optionally saves it |
+| `edid-save N FILE` | No | Saves flash table N to a `.bin` file |
+| `edid-load FILE --yes` | **Yes, memory only** | Serves `FILE` as the live EDID (vendor command `0x57`) and pulses hot-plug so the source re-reads it. The flash tables aren't touched |
+| `hpd-pulse` | No | Pulses HDMI hot-plug so the source re-reads the EDID without a cable replug |
 | `probe --yes` | No (queries only) | Sends read-only firmware queries and prints raw packets, for troubleshooting |
 
 ### Force-speed values
@@ -77,6 +97,113 @@ you move the card to a computer without a 10 Gb/s port, set it back to `0` first
 The card's "host protocol" readout matched the link every time: `0` = USB 2,
 `1` = 5 Gb/s, `2` = 10 Gb/s.
 
+### Choosing the card's EDID from the Mac
+
+The EDID is what the card tells your source (PC, console, other Mac) it can
+display. The card has seven built in. UVC Multi-Tool's "Setting Default EDID"
+dialog picks one; `edid-set` does the same from macOS.
+
+```
+$ ./ezcap-mac edid-list
+Active EDID table: 0
+
+* 0  Default   FRL: 12 Gbps x4 (48 Gbps)   modes: 3840x2160@60, 2560x1440@120, ..., 3840x2160@144, 1920x1080@360, ...
+  1  HDMI-CAP  FRL: no (TMDS only)         modes: 1920x1080@120
+  2  HDMI-CAP  FRL: no (TMDS only)         modes: 2560x1440@120
+  3  HDMI-CAP  FRL: no (TMDS only)         modes: 1920x1080@144
+  4  HDMI-CAP  FRL: no (TMDS only)         modes: 2560x1440@144
+  5  HDMI-CAP  FRL: no (TMDS only)         modes: 1920x1080@165
+  6  HDMI-CAP  FRL: no (TMDS only)         modes: 1920x1080@240
+```
+
+(Decoded from firmware `2422.02.02.01`. `edid-list` reads what's actually on your card. On at least one card, tables 5 and 6 were empty, so 1080p165 and 1080p240 weren't available. `edid-set` refuses to select an empty table.)
+
+```
+./ezcap-mac edid-set 4 --yes      # 1440p144, classic HDMI signalling only
+./ezcap-mac edid-set 0 --yes      # back to Default
+```
+
+After changing it, unplug and replug the HDMI cable at the source.
+
+**Only Default advertises HDMI 2.1 features**: FRL signalling (needed for 4K
+above 60 Hz) and variable refresh rate (HDMI VRR 48–360 Hz plus an AMD FreeSync
+block). The other six use classic TMDS signalling with neither. That makes them a
+useful test when a source works at 60 Hz but loses the picture at higher refresh
+rates through a USB-C to HDMI 2.1 adapter: if a TMDS table works, the adapter is
+tripping over FRL or VRR. To find out which, and to keep 4K144, see the next
+section.
+
+### Loading a custom EDID (4K144 without VRR)
+
+The card can serve an EDID from a file instead of one of its seven tables. It's
+held in the card's memory only (vendor command `0x57`), so the flash is never
+written. `edid-set N --yes` brings back a flash table, and unplugging the card
+from USB should do the same.
+
+**Don't replug the HDMI cable afterwards.** A physical replug makes the firmware
+reload the active flash table, which wipes the loaded EDID. Instead, `edid-load`
+pulses the HDMI hot-plug line from the card (vendor command `0x6F`), which makes
+the source re-read the EDID with the cable left in. `hpd-pulse` does just the
+pulse.
+
+`edid/` has two versions of the Default EDID with VRR removed. All of Default's
+modes, including 4K144, are kept:
+
+| File | VRR | FRL | Shows up in macOS as |
+|---|---|---|---|
+| `ezcap-novrr.bin` | removed | 12 Gbps x4 (48 Gbps), as Default | `EZ-NOVRR` |
+| `ezcap-novrr-frl40.bin` | removed | capped at 10 Gbps x4 (40 Gbps), still enough for 4K144 8-bit | `EZ-NOVRR40` |
+| `ezcap-novrr-frl32.bin` | removed | capped at 8 Gbps x4 (32 Gbps); diagnostic, too slow for 4K144 RGB | `EZ-NOVRR32` |
+| `ezcap-novrr-frl24.bin` | removed | capped at 6 Gbps x4 (24 Gbps); diagnostic | `EZ-NOVRR24` |
+| `ezcap-tmds.bin` | removed | none; keeps every Default mode up to 600 MHz (1440p144, 1080p240, 4K60, 3440x1440@60) | `EZ-TMDS` |
+| `ezcap-tmds-1440.bin` | removed | none; as `ezcap-tmds.bin` with 2560x1440@144 as the native mode | `EZ-1440` |
+| `ezcap-tmds-1440-rgb.bin` | removed | none; as `ezcap-tmds-1440.bin`, 8-bit RGB only | `EZ-1440RGB` |
+
+```
+./ezcap-mac edid-load edid/ezcap-novrr.bin --yes    # leave the HDMI cable plugged in
+./ezcap-mac edid-live        # check what the card is serving
+```
+
+If anything above 60 Hz drops out, work down the FRL caps (40, then 32, then 24)
+testing a 1080p or 1440p mode above 60 Hz: some adapters fail at the top FRL rate
+but train at a lower one. If none of them works, the adapter can't establish FRL
+with the card at all. `ezcap-tmds.bin` is then the best EDID for it: no FRL, but
+a full refresh-rate menu up to 1440p144 and 1080p240.
+
+On a MacBook Air M5 through a UGREEN 11-in-1 USB4 dock's HDMI 2.1 port (macOS
+reports the dock's DisplayPort-to-HDMI converter as `BranchDeviceID = "cHDMIb"`):
+
+| EDID | Result |
+|---|---|
+| Default | 60 Hz only; anything higher loses the picture |
+| `ezcap-novrr.bin` (48 Gbps FRL) | Refresh-rate menu appears; still 60 Hz only |
+| `ezcap-novrr-frl40.bin` | Same |
+| `ezcap-novrr-frl32.bin`, `-frl24.bin` | The display disappears from the Mac entirely |
+| Table 4 (TMDS, 1440p144) | 1440p144 works |
+
+So VRR wasn't the cause: that dock can't establish FRL with the card at any
+rate. TMDS EDIDs are the ceiling with it: 4K60, or 1440p144.
+
+With `ezcap-tmds.bin`, macOS still offered only 60 Hz: its native mode is 4K60, so
+every scaled resolution in Displays is sent as a 4K60 signal. `ezcap-tmds-1440.bin`
+makes 2560x1440@144 the native mode, so the default and scaled resolutions go out
+as 1440p and the refresh-rate menu reaches 144 Hz. In that test 120 Hz worked
+but 144 Hz had no signal, although table 4 (same 1440p144 timing) works. The
+difference is that Default, and so `EZ-1440`, advertises deep colour and HDR:
+1440p144 at 10-bit needs about 744 MHz, past the 600 MHz classic HDMI limit.
+`ezcap-tmds-1440-rgb.bin` removes those so the source sends 8-bit RGB.
+
+To build the files from your own card instead of using the prebuilt ones:
+
+```
+./ezcap-mac edid-save 0 default.bin
+python3 edid/make-novrr.py default.bin
+python3 edid/make-novrr.py --dump ezcap-novrr.bin    # decode any EDID file
+```
+
+Each file's name and product code differ from Default's, so macOS treats it as a
+new display and offers its full mode list instead of reusing saved settings.
+
 ### Getting 4K144 into the card from a Mac source
 
 This is a separate issue from the USB link, but people hit it right after fixing
@@ -90,9 +217,75 @@ the link:
   list is 4K scaled, so it is capped by the adapter too. Turn on **Show all
   resolutions** and choose the *low resolution* 1920×1080 or 2560×1440 to get
   120/144 Hz through an HDMI 2.0 adapter.
+- **Docks don't help with this card either.** A dock rated for 4K240 still went
+  no higher than 4K60 into the ezcap401 (see the table above). The card's EDID
+  advertises HDMI 2.1 FRL but not DSC compression, which such docks rely on for
+  their highest modes; and that dock's converter didn't establish FRL with the
+  card at any rate.
 - With a source that really outputs 4K144 (for example a Windows PC on HDMI 2.1),
   the card captures 3840×2160 @ 144 fps on the Mac once the link is at 10 Gb/s.
   On the USB side, 4K144 is delivered as MJPG.
+
+### Capturing the formats macOS hides (`ezcap-uvc`)
+
+The card offers five video formats over USB. macOS's UVC driver shows apps only
+three of them, and MJPEG only at sizes where it beats NV12:
+
+| Format | Largest modes at 10 Gb/s | Visible to macOS apps |
+|---|---|---|
+| NV12 (4:2:0) | 1080p240, 1440p144, 4K60 | yes, as `420v` |
+| YUY2 (4:2:2) | 1080p120, 1440p60, 4K50 | yes, as `yuvs` |
+| MJPEG | up to 4K144 | only 3440×1440 and 4K above 60 Hz, decoded to `420v` |
+| RGB24 (4:4:4) | 1080p120, 1440p60, 4K30 | no |
+| P010 (10-bit 4:2:0) | 1440p120, 4K30 | no |
+
+The card also accepts some rates it doesn't list. At 2560×1440 it takes 120 and
+144 fps for YUY2 and RGB24 and sends as many frames as its USB output (about
+1 GB/s) allows; 100 fps isn't accepted (it falls back to 30):
+
+| Asked for | Sent | Colour |
+|---|---|---|
+| NV12 2560×1440 at 144 (listed) | 144 fps | 4:2:0 |
+| YUY2 2560×1440 at 144 | 132 fps | 4:2:2 |
+| YUY2 2560×1440 at 120 | 120 fps | 4:2:2 |
+| RGB24 2560×1440 at 120 | 89 fps | 4:4:4, full colour |
+
+MJPEG doesn't add colour: the card's MJPEG at 2560×1440 is 4:2:0 too, at about
+JPEG quality 77, and takes longer per frame over USB than NV12.
+
+Through macOS's driver, uncompressed video also stops at about 505 MB/s
+(measured with the card plugged straight into the Mac): 1440p144 NV12 arrives
+at 91 fps and 4K60 NV12 at 41 fps. The card itself isn't the limit: read with
+`ezcap-uvc`, 4K60 NV12 arrives at the full 60 fps (746 MB/s) and 4K30 RGB24 at
+30 fps, and each frame crosses USB at about 1 GB/s with time to spare.
+
+`ezcap-uvc` takes the card from macOS with libusb and talks USB Video Class
+itself, so any format and size can be captured. It needs libusb
+(`brew install libusb pkg-config`) and root. While it runs, macOS and every app
+(including `ezcap-mac`) lose the card; it's handed back when it exits.
+
+```sh
+./ezcap-uvc list                                       # every format, size and rate
+sudo ./ezcap-uvc capture nv12 3840x2160 60             # 5 s; prints fps, MB/s and USB timing each second
+sudo ./ezcap-uvc capture rgb24 2560x1440 60 --dump /tmp/rgb   # also saves the first 3 frames
+sudo ./ezcap-uvc capture rgb24 2560x1440 120 --exact    # ask for a rate the card doesn't list
+sudo ./ezcap-uvc serve                                  # frame server for an app (see the source)
+```
+
+Frames from `--dump` are raw (`.raw`) or JPEG (`.jpg` for MJPEG). RGB24 frames
+are laid out like a Windows bitmap: bytes in B, G, R order and the bottom row
+first. To view one:
+`ffmpeg -f rawvideo -pix_fmt bgr24 -s 3840x2160 -i FILE -vf vflip out.png`.
+The first frame or two after starting can be black while the card switches
+format. Whether RGB24 carries full 4:4:4 colour detail hasn't been checked yet;
+that needs a test pattern with 1-pixel colour detail.
+
+The app uses the same program as its background helper (`serve --launchd`),
+and sends the card's vendor commands through it while it owns the card.
+
+`ezcap-uvc` is ported from `tools/uvc_capture.c` in
+[elgato-hdr](https://github.com/talkaboutdesign/elgato-hdr) (MIT): the Elgato
+4K X uses the same Realtek chip and USB layout. The audio capture is left out.
 
 ### Fixing the UVC Multi-Tool crash (Windows)
 
@@ -329,6 +522,18 @@ From `RTICE_SDK_x86.dll`. All commands go through `rtk_sendATCommand(cmd, in, ou
 | `0x8C` | `AT_USB_Get_Link_State_Count` | none | `0` |
 | `0x8D` | `AT_USB_Get_Force_Speed` | none | 1 byte |
 | `0x8E` | `AT_USB_Set_Force_Speed` | `u32 1, u32 speed` | acknowledgement |
+| `0x54` | `AT_EDID_Flash_Get_table` | `u16 offset, u16 count` (≤ 0x80); offset = table × 0x200 + chunk × 0x80 | EDID bytes |
+| `0x55` | `AT_EDID_Flash_Set_Default_table` | 1 byte: table index | acknowledgement |
+| `0x56` | `AT_EDID_Flash_Get_Default_table` | none | active table index |
+| `0x57` | `AT_EDID_DDC_Set_RX_table` | `u8 last, u8 0, u16 chunk_len, u16 total_len, chunk` (chunks of 0x80, no offset field; total a multiple of 32) | acknowledgement |
+| `0x58` | `AT_EDID_DDC_Get_RX_table` | `u8 last, u8 0, u16 chunk_len, u16 total_len` | EDID bytes |
+| `0x6F` | `AT_HdmiRX_Set_HPD` | 1 byte: 0 = low, 1 = high (as used here) | acknowledgement |
+| `0x36` | `AT_HdmiRX_Get_Cable_Connect` | none | not tested |
+| `0x4D` / `0x4E` | `AT_EDID_Set/Get_EDID_mode` | `u32 mode` / none | meaning not known; `edid-get` prints the raw value |
+
+`AT_EDID_Flash_Set_table` (writing a table into flash) is not a single command: the
+SDK reads all seven tables, patches one and rewrites the whole `0xE00`-byte area
+through `rtk_burnEDID`. This tool doesn't implement it.
 
 ### 7. Where it is in the vendor code
 
